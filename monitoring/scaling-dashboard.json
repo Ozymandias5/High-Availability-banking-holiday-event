@@ -1,0 +1,178 @@
+{
+  "dashboard": {
+    "title": "Auto-Scaling Analysis",
+    "tags": ["scaling", "resources", "analysis"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "10s",
+    "panels": [
+      {
+        "id": 1,
+        "gridPos": {"h": 10, "w": 24, "x": 0, "y": 0},
+        "type": "graph",
+        "title": "Pod Count Over Time (Auto-Scaling)",
+        "targets": [
+          {
+            "expr": "count(kube_pod_info{pod=~\"payment-api-.*\", phase=\"Running\"})",
+            "legendFormat": "Running Pods",
+            "refId": "A"
+          },
+          {
+            "expr": "kube_horizontalpodautoscaler_spec_min_replicas{horizontalpodautoscaler=\"payment-api-hpa\"}",
+            "legendFormat": "Min Replicas",
+            "refId": "B"
+          },
+          {
+            "expr": "kube_horizontalpodautoscaler_spec_max_replicas{horizontalpodautoscaler=\"payment-api-hpa\"}",
+            "legendFormat": "Max Replicas",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Pod Count", "min": 0},
+          {"format": "short"}
+        ],
+        "fill": 2,
+        "linewidth": 2,
+        "legend": {
+          "show": true,
+          "values": true,
+          "min": true,
+          "max": true,
+          "current": true,
+          "avg": true
+        }
+      },
+      {
+        "id": 2,
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 10},
+        "type": "graph",
+        "title": "CPU Utilization vs Target",
+        "targets": [
+          {
+            "expr": "sum(rate(container_cpu_usage_seconds_total{pod=~\"payment-api-.*\"}[1m])) / sum(kube_pod_container_resource_requests{pod=~\"payment-api-.*\", resource=\"cpu\"}) * 100",
+            "legendFormat": "Current CPU %",
+            "refId": "A"
+          },
+          {
+            "expr": "50",
+            "legendFormat": "Target (50%)",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "percent", "label": "CPU %"},
+          {"format": "short"}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [50], "type": "gt"}
+            }
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 10},
+        "type": "graph",
+        "title": "Memory Utilization vs Target",
+        "targets": [
+          {
+            "expr": "sum(container_memory_working_set_bytes{pod=~\"payment-api-.*\"}) / sum(kube_pod_container_resource_requests{pod=~\"payment-api-.*\", resource=\"memory\"}) * 100",
+            "legendFormat": "Current Memory %",
+            "refId": "A"
+          },
+          {
+            "expr": "70",
+            "legendFormat": "Target (70%)",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "percent", "label": "Memory %"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 4,
+        "gridPos": {"h": 6, "w": 8, "x": 0, "y": 18},
+        "type": "singlestat",
+        "title": "Current Pod Count",
+        "targets": [
+          {
+            "expr": "count(kube_pod_info{pod=~\"payment-api-.*\", phase=\"Running\"})"
+          }
+        ],
+        "valueName": "current",
+        "format": "short",
+        "gauge": {
+          "show": true,
+          "minValue": 0,
+          "maxValue": 20,
+          "thresholdMarkers": true
+        },
+        "thresholds": "2,10,15"
+      },
+      {
+        "id": 5,
+        "gridPos": {"h": 6, "w": 8, "x": 8, "y": 18},
+        "type": "singlestat",
+        "title": "Total Scale-Up Events",
+        "targets": [
+          {
+            "expr": "sum(increase(kube_pod_info{pod=~\"payment-api-.*\"}[1h]))"
+          }
+        ],
+        "valueName": "current",
+        "format": "short",
+        "colorValue": true,
+        "thresholds": "5,10"
+      },
+      {
+        "id": 6,
+        "gridPos": {"h": 6, "w": 8, "x": 16, "y": 18},
+        "type": "singlestat",
+        "title": "Avg CPU per Pod",
+        "targets": [
+          {
+            "expr": "avg(rate(container_cpu_usage_seconds_total{pod=~\"payment-api-.*\"}[1m])) * 100"
+          }
+        ],
+        "valueName": "current",
+        "format": "percent",
+        "thresholds": "40,60"
+      },
+      {
+        "id": 7,
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+        "type": "table",
+        "title": "Pod Details",
+        "targets": [
+          {
+            "expr": "kube_pod_info{pod=~\"payment-api-.*\"}",
+            "format": "table",
+            "instant": true
+          }
+        ],
+        "styles": [
+          {
+            "pattern": "Time",
+            "type": "hidden"
+          },
+          {
+            "pattern": "pod",
+            "type": "string",
+            "alias": "Pod Name"
+          },
+          {
+            "pattern": "node",
+            "type": "string",
+            "alias": "Node"
+          }
+        ]
+      }
+    ]
+  }
+}

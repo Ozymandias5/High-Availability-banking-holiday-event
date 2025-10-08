@@ -1,0 +1,174 @@
+{
+  "dashboard": {
+    "title": "Payment API - Auto-Scaling & Performance",
+    "tags": ["payment", "autoscaling", "performance"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 0,
+    "refresh": "5s",
+    "panels": [
+      {
+        "id": 1,
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "type": "graph",
+        "title": "Request Rate (req/sec)",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total[1m])",
+            "legendFormat": "{{method}} {{endpoint}}"
+          }
+        ],
+        "yaxes": [
+          {"format": "reqps", "label": "Requests/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 2,
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "type": "graph",
+        "title": "Response Time (ms)",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(payment_duration_seconds_bucket[1m])) * 1000",
+            "legendFormat": "p95"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(payment_duration_seconds_bucket[1m])) * 1000",
+            "legendFormat": "p50"
+          }
+        ],
+        "yaxes": [
+          {"format": "ms", "label": "Milliseconds"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 3,
+        "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+        "type": "graph",
+        "title": "Active Pods (Auto-Scaling)",
+        "targets": [
+          {
+            "expr": "count(kube_pod_info{pod=~\"payment-api-.*\"})",
+            "legendFormat": "Running Pods"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Pod Count"},
+          {"format": "short"}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [10], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ]
+        }
+      },
+      {
+        "id": 4,
+        "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+        "type": "graph",
+        "title": "CPU Usage (%)",
+        "targets": [
+          {
+            "expr": "sum(rate(container_cpu_usage_seconds_total{pod=~\"payment-api-.*\"}[1m])) * 100",
+            "legendFormat": "CPU Usage"
+          }
+        ],
+        "yaxes": [
+          {"format": "percent", "label": "CPU %"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 5,
+        "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+        "type": "graph",
+        "title": "Memory Usage (MB)",
+        "targets": [
+          {
+            "expr": "sum(container_memory_usage_bytes{pod=~\"payment-api-.*\"}) / 1024 / 1024",
+            "legendFormat": "Memory MB"
+          }
+        ],
+        "yaxes": [
+          {"format": "mbytes", "label": "Memory"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 6,
+        "gridPos": {"h": 6, "w": 8, "x": 0, "y": 16},
+        "type": "singlestat",
+        "title": "Total Payments Processed",
+        "targets": [
+          {
+            "expr": "sum(payments_processed_total)"
+          }
+        ],
+        "valueName": "current",
+        "format": "short",
+        "thresholds": "1000,10000"
+      },
+      {
+        "id": 7,
+        "gridPos": {"h": 6, "w": 8, "x": 8, "y": 16},
+        "type": "singlestat",
+        "title": "Fraud Attempts Blocked",
+        "targets": [
+          {
+            "expr": "sum(fraud_attempts_total)"
+          }
+        ],
+        "valueName": "current",
+        "format": "short",
+        "colorValue": true,
+        "thresholds": "1,10"
+      },
+      {
+        "id": 8,
+        "gridPos": {"h": 6, "w": 8, "x": 16, "y": 16},
+        "type": "singlestat",
+        "title": "Success Rate (%)",
+        "targets": [
+          {
+            "expr": "(sum(rate(payments_processed_total{status=\"success\"}[5m])) / sum(rate(payments_processed_total[5m]))) * 100"
+          }
+        ],
+        "valueName": "current",
+        "format": "percent",
+        "thresholds": "95,99"
+      },
+      {
+        "id": 9,
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 22},
+        "type": "graph",
+        "title": "Payment Status Distribution",
+        "targets": [
+          {
+            "expr": "rate(payments_processed_total{status=\"success\"}[1m])",
+            "legendFormat": "Success"
+          },
+          {
+            "expr": "rate(payments_processed_total{status=\"failed\"}[1m])",
+            "legendFormat": "Failed"
+          },
+          {
+            "expr": "rate(payments_processed_total{status=\"blocked\"}[1m])",
+            "legendFormat": "Blocked (Fraud)"
+          }
+        ],
+        "yaxes": [
+          {"format": "reqps", "label": "Rate"},
+          {"format": "short"}
+        ]
+      }
+    ]
+  }
+}
